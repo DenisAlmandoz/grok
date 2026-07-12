@@ -1,0 +1,160 @@
+# ==============================================================================
+# GitHub Actions Syntax & Workflow Directory Glossary:
+#
+# • `name`: The display name of the workflow or a specific step as it appears in the GitHub Actions UI.
+# • `on`: The events that trigger this workflow (e.g. push or pull_request to specific branches).
+# • `jobs`: A grouping of workloads that execute on runners. By default, jobs run in parallel
+#           unless explicitly sequenced using the `needs` keyword.
+# • `runs-on`: Specifies the operating system and type of runner environment to execute the job on
+#              (e.g., `ubuntu-latest` allocates a fresh ephemeral Linux virtual machine).
+# • `env`: A map of environment variables that are injected into the execution context of the job or step.
+# • `steps`: The sequence of individual tasks executed in order under a job.
+# • `uses`: Runs a pre-configured, reusable action published on the GitHub Marketplace
+#           (e.g. `actions/checkout` to clone code, or `astral-sh/setup-uv` to configure Python).
+# • `with`: A set of input arguments/parameters supplied to a marketplace action called by `uses`.
+# • `run`: Executes custom command-line instructions inside the runner VM's default shell.
+# • `if`: A conditional expression used to determine if a job or step should be skipped or run.
+# • `needs`: Declares dependencies between jobs. For instance, the deployment job `needs` the evaluation
+#            job to succeed first, setting up our quality-controlled Gate.
+# ==============================================================================
+
+name: Multi-Agent RAG Evaluation & Deployment Pipeline
+
+# Controls when the workflow will run
+on:
+  push:
+    branches: [ main ]      # Trigger on code push to the main branch
+  pull_request:
+    branches: [ main ]      # Trigger on pull requests targeting the main branch
+
+jobs:
+  # JOB 1: Run local evaluations & baseline score quality gates (Continuous Integration)
+  run-evals:
+    runs-on: ubuntu-latest  # Runs on a fresh hosted Ubuntu virtual machine
+    env:
+      # Inject repository secrets into the environment for API calls
+      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+      EXAAI_API_KEY: ${{ secrets.EXAAI_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      GOOGLE_GENAI_USE_VERTEXAI: "FALSE" # Instructs the judge to use the Gemini key from AI Studio instead of Vertex AI
+
+    steps:
+      # Step 1: Clone the repository to the runner's workspace
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Set up the Python environment using 'uv' package manager
+      - name: Install uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+
+      # Step 3: Write env variables into a local .env file.
+      # Docker Compose reads this .env file to pass keys to the containers.
+      - name: Create Env File for Docker
+        run: |
+          echo "COHERE_API_KEY=$COHERE_API_KEY" > .env
+          echo "EXAAI_API_KEY=$EXAAI_API_KEY" >> .env
+          echo "GOOGLE_API_KEY=$GOOGLE_API_KEY" >> .env
+
+      # Step 4: Start local services (Qdrant & MCP sidecar) inside the runner.
+      # The dependencies in docker-compose ensure:
+      # 1. Qdrant boots up first and is checked for health.
+      # 2. The ingestion service runs to populate the documents database.
+      # 3. The MCP search container launches.
+      # The --wait flag blocks execution until all containers are fully ready.
+      - name: Start MCP Sidecar & Qdrant Database
+        run: |
+          docker compose up --build -d mcp qdrant --wait
+
+      # Step 5: Initialize a python virtualenv on the host runner and install agent dependencies with eval extras
+      - name: Install Host Evaluation Dependencies
+        run: |
+          make eval-deps
+
+      # Step 6: Verify the supervisor agent's tool routing logic via lightweight deterministic tests.
+      # Checks if queries are successfully routed to either the knowledge base or web search agent.
+      - name: Run Fast Deterministic Evaluations (Process Gate)
+        run: |
+          make eval
+
+      # Step 7: Check if the deterministic routing scores meet or exceed baseline.json thresholds.
+      # Fails the build if there is a quality regression.
+      - name: Run Deterministic Regression Gate
+        run: |
+          make gate
+
+      # Step 8 (Optional): Run Gemini-as-a-judge tests if GOOGLE_API_KEY secret is configured.
+      # Evaluates answer quality metrics (e.g. semantic match) using Gemini.
+      - name: Run LLM-Judge Evaluations (Gemini)
+        if: env.GOOGLE_API_KEY != ''
+        run: |
+          make eval-judge
+
+      # Step 9 (Optional): Check if LLM-judge scores meet or exceed baseline.json thresholds.
+      - name: Run LLM-Judge Regression Gate
+        if: env.GOOGLE_API_KEY != ''
+        run: |
+          make gate-judge
+
+      # Step 10: Clean up and spin down all docker containers (runs even if earlier steps fail).
+      - name: Spin Down Docker Containers
+        if: always()
+        run: |
+          docker compose down --volumes --remove-orphans
+
+  # JOB 2: Build container and deploy to Google Cloud Run (Continuous Delivery).
+  # This job is gated; it will ONLY run if the 'run-evals' job completes successfully.
+  deploy-production:
+    needs: run-evals
+    runs-on: ubuntu-latest
+    
+    # Environment variables for GCP credentials and targets (loaded from GitHub Secrets)
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: ${{ secrets.GCP_REGION }}
+      CLOUDSQL_INSTANCE: ${{ secrets.GCP_CLOUDSQL_INSTANCE }}
+      DB_USER: ${{ secrets.GCP_DB_USER }}
+      QDRANT_COLLECTION: ${{ secrets.GCP_QDRANT_COLLECTION }}
+      
+    steps:
+      # Step 1: Clone the repository to the runner's workspace
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Authenticate with Google Cloud using the Service Account JSON key
+      - name: Google Auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # Step 3: Install the Google Cloud SDK CLI tools on the runner
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Step 4: Configure Docker to use gcloud credentials for authenticating with GCR
+      - name: Configure Docker/GCloud credentials
+        run: |
+          gcloud auth configure-docker --quiet
+
+      # Step 5: Build the agent's Docker image in Cloud Build and push it to Google Container Registry
+      - name: Build and Push Agent Image
+        run: |
+          gcloud builds submit --tag gcr.io/$PROJECT_ID/agent ./agent
+
+      # Step 6: Render the production service.yaml file by substituting environment variables into service.yaml.template
+      - name: Generate service.yaml
+        run: |
+          make configure-service
+
+      # Step 7: Apply the service.yaml configuration declaratively to Cloud Run.
+      # If the service doesn't exist, Cloud Run creates it; otherwise, it rolls out a new revision.
+      # Also grants all users permission to invoke the endpoint so it is publicly accessible.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run services replace service.yaml --region "$REGION"
+          gcloud run services add-iam-policy-binding article-assistant \
+              --member="allUsers" --role="roles/run.invoker" --region="$REGION"
+
+
+

@@ -1,0 +1,38 @@
+{
+  "_comment": "Committed score floors for the regression gate. Raise these after genuine improvements to ratchet quality up. Never lower them.",
+  "datasets": [
+    {
+      "path": "fixtures/kb_search.test.json",
+      "criteria": {
+        "trajectory": {
+          "threshold": 1.0,
+          "target_agent": "kb_agent",
+          "search_tool": "search_article"
+        }
+      }
+    },
+    {
+      "path": "fixtures/web_search.test.json",
+      "criteria": {
+        "trajectory": {
+          "threshold": 1.0,
+          "target_agent": "web_search_agent",
+          "search_tool": "exa_search"
+        }
+      }
+    }
+  ],
+  "judge_datasets": [
+    {
+      "path": "fixtures/report_qa.evalset.json",
+      "num_runs": 1,
+      "criteria": {
+        "response_match": {
+          "threshold": 0.5,
+          "judge_model": "gemini-2.5-flash",
+          "num_samples": 2
+        }
+      }
+    }
+  ]
+}

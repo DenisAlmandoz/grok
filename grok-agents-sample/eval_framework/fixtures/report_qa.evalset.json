@@ -1,0 +1,87 @@
+{
+  "eval_set_id": "report_qa_judge",
+  "name": "AI Index 2026 - Report QA (Judge)",
+  "description": "Golden QA evaluation set for LLM-as-judge scoring. 4 happy-path questions over the AI Index 2026 corpus with curated reference answers. Scored by response_match and optionally hallucinations.",
+  "eval_cases": [
+    {
+      "eval_id": "capability_frontier",
+      "conversation": [
+        {
+          "invocation_id": "cap-001",
+          "user_content": "What does the report say about the state of AI capability in 2025?",
+          "final_response": "According to the AI Index 2026 report, AI capability is accelerating rather than plateauing: industry produced over 90% of notable frontier models in 2025, and several now meet or exceed human baselines on PhD-level science questions, multimodal reasoning, and competition mathematics.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "state of AI capability frontier models 2025"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "AI capability is accelerating. Industry produced over 90% of notable frontier models in 2025. Several models meet or exceed human baselines on PhD-level science, multimodal reasoning, and competition math."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "ai_research", "difficulty": "medium"}
+    },
+    {
+      "eval_id": "us_china_gap",
+      "conversation": [
+        {
+          "invocation_id": "uc-001",
+          "user_content": "What does the report say about the gap between U.S. and Chinese AI models?",
+          "final_response": "The report says the U.S.-China model performance gap has effectively closed. The two have traded the lead since early 2025, and as of March 2026 the leading U.S. model leads by just 2.7%.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "US China AI model performance gap"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "The U.S.-China model performance gap has effectively closed. DeepSeek-R1 briefly matched the top U.S. model in February 2025. As of March 2026, the leading U.S. model leads by just 2.7%."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "ai_research", "difficulty": "medium"}
+    },
+    {
+      "eval_id": "healthcare",
+      "conversation": [
+        {
+          "invocation_id": "hc-001",
+          "user_content": "How is AI affecting clinical care according to the report?",
+          "final_response": "The report says AI is transforming clinical care but rigorous evidence is still limited. AI tools that auto-generate clinical notes saw substantial adoption in 2025, with physicians reporting up to 83% less time spent writing notes.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "AI clinical care notes physicians time"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "AI is transforming clinical care but rigorous evidence remains limited. AI tools for auto-generating clinical notes saw substantial adoption in 2025. Physicians report up to 83% less time writing notes."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "healthcare", "difficulty": "medium"}
+    },
+    {
+      "eval_id": "responsible_ai",
+      "conversation": [
+        {
+          "invocation_id": "ra-001",
+          "user_content": "Is responsible AI keeping pace with AI capability?",
+          "final_response": "No - the report finds responsible AI is not keeping pace with capability: reporting on responsible-AI benchmarks remains spotty even though almost all frontier developers report capability benchmarks, and documented AI incidents rose sharply.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "responsible AI benchmarks incidents rising"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "Responsible AI is not keeping pace with capability. Reporting on responsible-AI benchmarks remains spotty while almost all frontier developers report capability benchmarks. Documented AI incidents rose sharply in 2025."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "ai_safety", "difficulty": "medium"}
+    }
+  ]
+}

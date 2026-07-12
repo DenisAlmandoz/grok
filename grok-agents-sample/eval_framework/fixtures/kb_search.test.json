@@ -1,0 +1,47 @@
+{
+  "eval_set_id": "kb_search_deterministic",
+  "name": "KB Search - Deterministic Trajectory",
+  "description": "Deterministic tests for the KB search path. Checks that the supervisor routes to kb_agent and calls search_article. No LLM judge needed.",
+  "eval_cases": [
+    {
+      "eval_id": "kb_delegate_search_answer",
+      "conversation": [
+        {
+          "invocation_id": "kb-001",
+          "user_content": "What does the Stanford HAI report say about the state of AI agents?",
+          "final_response": "According to the internal documentation (Stanford HAI report 2026), agentic systems that plan and call tools moved from research demos into production, and multi-agent orchestration with tool-use evaluation became standard engineering practice.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "state of AI agents Stanford HAI report"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "The Stanford HAI 2026 report documents that agentic systems with planning and tool-use capabilities transitioned from research demos to production deployments. Multi-agent orchestration patterns became standard engineering practice in 2025."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "ai_research", "difficulty": "easy"}
+    },
+    {
+      "eval_id": "kb_search_with_citations",
+      "conversation": [
+        {
+          "invocation_id": "kb-002",
+          "user_content": "How many frontier models were released in 2025?",
+          "final_response": "According to the AI Index 2026 report, industry produced over 90% of notable frontier models in 2025, with several meeting or exceeding human baselines on PhD-level science questions.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "kb_agent"}},
+              {"name": "search_article", "args": {"query": "frontier models released 2025 count"}}
+            ],
+            "tool_responses": [
+              {"name": "search_article", "response": "Industry produced over 90% of notable machine learning models in 2025. Several frontier models now meet or exceed human baselines on PhD-level science questions, multimodal reasoning, and competition mathematics."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "ai_research", "difficulty": "easy"}
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "eval_set_id": "web_search_deterministic",
+  "name": "Web Search - Deterministic Trajectory",
+  "description": "Deterministic tests for the web search path. Checks that the supervisor routes to web_search_agent and calls exa_search.",
+  "eval_cases": [
+    {
+      "eval_id": "route_to_web_and_search",
+      "conversation": [
+        {
+          "invocation_id": "web-001",
+          "user_content": "What are the latest developments in AI regulation in the EU?",
+          "final_response": "The EU AI Act entered its enforcement phase in 2025, with new requirements for high-risk AI systems and foundation model providers.",
+          "intermediate_data": {
+            "tool_calls": [
+              {"name": "transfer_to_agent", "args": {"agent_name": "web_search_agent"}},
+              {"name": "exa_search", "args": {"query": "latest EU AI regulation developments 2025"}}
+            ],
+            "tool_responses": [
+              {"name": "exa_search", "response": "The EU AI Act enforcement began in 2025 with new requirements for high-risk AI systems, foundation model transparency, and biometric identification restrictions."}
+            ]
+          }
+        }
+      ],
+      "metadata": {"domain": "regulation", "difficulty": "easy"}
+    }
+  ]
+}
