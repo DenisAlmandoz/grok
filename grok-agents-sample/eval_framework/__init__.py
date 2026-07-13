@@ -30,15 +30,15 @@ Metrics:
     hallucinations   – LLM-as-judge groundedness (are claims supported by context?)
 
 LLM Judge backends:
+    DatabricksJudge  – uses Databricks Foundation Model APIs
     OpenAIJudge      – uses OpenAI-compatible chat completions API
-    GeminiJudge      – uses Google Gemini (google-generativeai)
 """
 from __future__ import annotations
 
 from .dataset import load_baseline, load_dataset
 from .evaluator import Evaluator
 from .gate import RegressionGate
-from .judge import GeminiJudge, JudgeBackend, OpenAIJudge
+from .judge import DatabricksJudge, JudgeBackend, OpenAIJudge
 from .metrics import (
     HallucinationsMetric,
     Metric,
@@ -72,8 +72,8 @@ __all__ = [
     "load_baseline",
     # Judge backends
     "JudgeBackend",
+    "DatabricksJudge",
     "OpenAIJudge",
-    "GeminiJudge",
     # Metrics
     "Metric",
     "TrajectoryMetric",
